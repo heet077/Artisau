@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:aartisau/core/services/shared_pref.dart';
 import 'package:aartisau/core/services/url.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -94,6 +93,17 @@ class PaymentProvider with ChangeNotifier {
     required String paymentId,
     required String description,
   }) async {
+    // Guard: Do not attempt to report failure without a valid paymentId
+    if (paymentId.isEmpty) {
+      debugPrint(
+          "[PaymentProvider] Skipping failure report because paymentId is empty.");
+      Fluttertoast.showToast(
+        msg: "Payment reference not found. Please try again.",
+        toastLength: Toast.LENGTH_SHORT,
+        gravity: ToastGravity.TOP,
+      );
+      return;
+    }
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('access_token');
 
@@ -192,10 +202,22 @@ class PaymentProvider with ChangeNotifier {
       } else if (response.statusCode == 400) {
         final error = jsonDecode(response.body);
         if (error['message'] == 'Payment already exists for this estimate') {
-          failurePayment(
-            paymentId: paymentId ?? '',
-            description: "Payment already exists for this estimate",
-          );
+          final existingPaymentId = paymentId ?? '';
+          if (existingPaymentId.isNotEmpty) {
+            failurePayment(
+              paymentId: existingPaymentId,
+              description: "Payment already exists for this estimate",
+            );
+          } else {
+            // We don't have a payment id to associate; notify and skip reporting
+            Fluttertoast.showToast(
+              msg: "An existing payment was found for this estimate.",
+              toastLength: Toast.LENGTH_SHORT,
+              gravity: ToastGravity.TOP,
+            );
+            debugPrint(
+                "[PaymentProvider] Existing payment found but no paymentId cached; not reporting failure.");
+          }
         } else {
           debugPrint("[PaymentProvider] Error: ${error['message']}");
         }
