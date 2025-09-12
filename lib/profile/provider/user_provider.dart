@@ -1,5 +1,6 @@
 // lib/user/provider/user_provider.dart
 import 'dart:convert';
+import 'dart:async';
 import 'dart:developer';
 import 'package:aartisau/core/services/shared_pref.dart';
 import 'package:aartisau/profile/models/address_model.dart';
@@ -38,13 +39,15 @@ class UserProvider with ChangeNotifier {
       }
 
       debugPrint("Token found: $token");
-      final response = await http.get(
-        Uri.parse(_profileUrl),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      );
+      final response = await http
+          .get(
+            Uri.parse(_profileUrl),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 12));
 
       debugPrint("Fetching user profile from $_profileUrl");
       log("User profile body: ${response.body}");
@@ -65,6 +68,8 @@ class UserProvider with ChangeNotifier {
         final errorData = jsonDecode(response.body);
         _error = errorData['message'] ?? 'Failed to fetch user profile';
       }
+    } on TimeoutException {
+      _error = 'Request timed out. Please try again.';
     } catch (e) {
       _error = 'Something went wrong: $e';
     }

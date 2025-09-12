@@ -13,6 +13,7 @@ dependencies:
   device_info_plus: ^11.3.0
   firebase_core: ^4.0.0
   firebase_messaging: ^16.0.0
+  device_preview: ^1.1.0
   flutter:
     sdk: flutter
   flutter_dotenv: ^5.2.1
@@ -50,6 +51,7 @@ flutter:
     - assets/icons/
     - assets/background.svg
     - assets/home_images/
+    - assets/home/
     - assets/furniture.glb
     - assets/logos/
     - .env

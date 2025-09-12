@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:aartisau/enums/request_status.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:aartisau/core/services/url.dart';
 import 'package:aartisau/core/services/shared_pref.dart';
@@ -206,13 +207,15 @@ class ProductProvider with ChangeNotifier {
       final url = '$_baseUrl/user/$finalUserId';
       // debugPrint("Fetching requests from: $url");
 
-      final response = await http.get(
-        Uri.parse(url),
-        headers: {
-          'Content-Type': 'application/json',
-          if (token != null) 'Authorization': 'Bearer $token',
-        },
-        );
+      final response = await http
+          .get(
+            Uri.parse(url),
+            headers: {
+              'Content-Type': 'application/json',
+              if (token != null) 'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 12));
         
         // debugPrint("Response status: ${response.statusCode}");
         // debugPrint("Response body: ${response.body}");
@@ -232,6 +235,8 @@ class ProductProvider with ChangeNotifier {
         _error = body['message'] ?? 'Failed to load user requests';
         // debugPrint("API Error: $_error");
       }
+    } on TimeoutException {
+      _error = 'Request timed out. Pull to refresh.';
     } catch (e) {
       _error = 'Something went wrong: $e';
       // debugPrint("Exception: $e");

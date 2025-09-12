@@ -20,17 +20,23 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final List<String> imagePaths = List.generate(
-    38,
-        (index) => 'assets/home_images/homeimage${index + 1}.jpg',
+    12,
+        (index) => 'assets/home/${index + 1}.jpg',
   );
 
   int _currentImageIndex = 0;
+  int _currentPage = 0;
   Timer? _timer;
   bool _isUploading = false;
+  PageController? _pageController;
+  bool _imagesPrecached = false;
 
   @override
   void initState() {
     super.initState();
+    final int initial = (imagePaths.length * 1000);
+    _currentPage = initial;
+    _pageController ??= PageController(initialPage: initial);
     _startImageSlider();
     getNotificationPermission();
   }
@@ -53,17 +59,37 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_imagesPrecached) {
+      for (final path in imagePaths) {
+        precacheImage(AssetImage(path), context);
+      }
+      _imagesPrecached = true;
+    }
+  }
+
   void _startImageSlider() {
     _timer = Timer.periodic(const Duration(seconds: 5), (timer) {
-      setState(() {
-        _currentImageIndex = (_currentImageIndex + 1) % imagePaths.length;
-      });
+      if (!mounted) return;
+      final int nextPage = _currentPage + 1;
+      final controller = _pageController;
+      if (controller != null && controller.hasClients) {
+        controller.animateToPage(
+          nextPage,
+          duration: const Duration(milliseconds: 2400), // smoother & longer
+          curve: Curves.easeInOutCubicEmphasized, // buttery smooth
+        );
+        _currentPage = nextPage;
+      }
     });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _pageController?.dispose();
     super.dispose();
   }
 
@@ -121,11 +147,17 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // Inside build method
   @override
   Widget build(BuildContext context) {
-    // Add enough bottom padding so content is not hidden behind the custom
-    // bottom navigation bar and floating action button on smaller devices.
-    final double _responsiveBottomPadding = 120 + MediaQuery.of(context).padding.bottom;
+    final screenHeight = MediaQuery.of(context).size.height;
+    final screenWidth = MediaQuery.of(context).size.width;
+
+    final bool isSmallScreen = screenHeight < 700 || screenWidth < 360;
+    final double responsiveBottomPadding =
+    isSmallScreen ? 100 : 120 + MediaQuery.of(context).padding.bottom;
+    final double logoSize = screenWidth * 0.15; // dynamic logo size
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
@@ -153,7 +185,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             SingleChildScrollView(
-              padding: EdgeInsets.only(bottom: _responsiveBottomPadding),
+              padding: EdgeInsets.only(bottom: responsiveBottomPadding),
               child: Column(
                 children: [
                   Padding(
@@ -182,132 +214,159 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 4),
+                        SizedBox(height: isSmallScreen ? 0 : 10),
 
                         /// LOGO + TITLE + TAGLINE
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            // Logo + Title Row
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                            Image.asset(
+                              'assets/icons/logo.png',
+                              height: logoSize,
+                            ),
+                            const SizedBox(width: 6),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Image.asset(
-                                  'assets/icons/logo.png',
-                                  height: 65,
-                                ),
-                                const SizedBox(width: 12),
-                                const Text(
+                                Text(
                                   'AARTISAU',
                                   style: TextStyle(
                                     color: Colors.white,
-                                    fontSize: 44,
+                                    fontSize: logoSize * 0.8  ,
                                     letterSpacing: 1.5,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.0,
+                                  ),
+                                ),
+                                Text(
+                                  "Handcrafted ~ Handcrafted",
+                                  style: TextStyle(
+                                    color: Colors.white.withOpacity(0.85),
+                                    fontSize: screenWidth * 0.025,
+                                    fontWeight: FontWeight.w300,
+                                    letterSpacing: 0.7,
+                                    height: 1.2,
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 8),
-
-                            // Tagline - Centered below title
-                            Center(
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Text(
-                                    "Handrafted",
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w400,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Image.asset(
-                                    'assets/logos/tilda.png',
-                                    height: 14,
-                                    color: Colors.white,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  const Text(
-                                    "Handcrafted",
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w400,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
                           ],
-                        ),
+                        )
                       ],
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Container(
-                    width: double.infinity,
-                    height: MediaQuery.of(context).size.height * 0.36,
-                    margin:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(30),
-                      image: DecorationImage(
-                        image: AssetImage(imagePaths[_currentImageIndex]),
-                        fit: BoxFit.cover,
-                      ),
-                    ),
+
+                  /// inside build → after logo section
+
+                  /// space after logo (increased to push things down more)
+                  SizedBox(height: screenHeight * 0.055), // ⬅️ increased spacing
+
+// Image Slider
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final double boxSize = screenWidth * 0.82; // balanced size
+                      return Container(
+                        width: boxSize,
+                        height: boxSize,
+                        margin: EdgeInsets.symmetric(horizontal: screenWidth * 0.05),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: PageView.builder(
+                            controller: _pageController!,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: null,
+                            onPageChanged: (index) {
+                              setState(() {
+                                _currentPage = index;
+                                _currentImageIndex = index % imagePaths.length;
+                              });
+                            },
+                            itemBuilder: (context, index) {
+                              final int realIndex = index % imagePaths.length;
+                              return Image.asset(
+                                imagePaths[realIndex],
+                                fit: BoxFit.cover,
+                                width: double.infinity,
+                              );
+                            },
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                  const SizedBox(height: 16),
+
+                  /// space after image box (increased)
+                  SizedBox(height: screenHeight * 0.01), // ⬅️ more spacing
+
+// Scan Icon
                   GestureDetector(
                     onTap: _isUploading ? null : _showImageSourceDialog,
                     child: Container(
                       decoration: const BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Colors.black87,
+                        // color: Colors.black87,
                       ),
-                      padding: const EdgeInsets.all(14),
+                      padding: EdgeInsets.all(isSmallScreen ? 12 : 14),
                       child: Image.asset(
                         'assets/icons/scan.png',
-                        width: 44,
-                        height: 44,
+                        width: screenWidth * 0.12,
+                        height: screenWidth * 0.12,
+                        fit: BoxFit.contain,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0XFF262525),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 48, vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+
+                  /// space after scan icon
+                  SizedBox(height: screenHeight * 0.02), // ⬅️ more spacing
+
+// Share Your Idea Button
+                  Container(
+                    margin: EdgeInsets.symmetric(horizontal: screenWidth * 0.10),
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF2C2C2C),
+                        padding: EdgeInsets.symmetric(
+                            horizontal: screenWidth * 0.12,
+                            vertical: screenHeight * 0.01),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
+                        minimumSize: Size(double.infinity, screenHeight * 0.06),
                       ),
-                    ),
-                    onPressed: _isUploading ? null : _showImageSourceDialog,
-                    child: const Text(
-                      'SHARE YOUR IDEA',
-                      style: TextStyle(
-                        color: AartisauColors.brandWhite,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
+                      onPressed: _isUploading ? null : _showImageSourceDialog,
+                      child: Text(
+                        'SHARE YOUR IDEA',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: screenWidth * 0.060,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 1.0,
+                        ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  const Text(
+
+                  /// space after button
+                  SizedBox(height: screenHeight * 0.04), // ⬅️ more spacing
+
+// Bottom tagline
+                  Text(
                     'Created by you, Crafted by us',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: AartisauColors.brandWhite,
-                      fontSize: 22,
-                      height: 1.2,
-                      fontWeight: FontWeight.w600,
+                      color: Colors.white.withOpacity(0.9),
+                      fontSize: screenWidth * 0.050,
+                      height: 1.0,
+                      fontWeight: FontWeight.w400,
+                      letterSpacing: 0.3,
                     ),
                   ),
-                  const SizedBox(height: 20),
+
+
+                  SizedBox(height: screenHeight * 0.03),
                 ],
               ),
             ),
