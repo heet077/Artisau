@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class PaymentProvider with ChangeNotifier {
   bool isVerifying = false;
+  bool _isCreating = false;
   String? verificationMessage;
   String? razorpayOrderId;
   String? paymentId;
@@ -97,11 +98,7 @@ class PaymentProvider with ChangeNotifier {
     if (paymentId.isEmpty) {
       debugPrint(
           "[PaymentProvider] Skipping failure report because paymentId is empty.");
-      Fluttertoast.showToast(
-        msg: "Payment reference not found. Please try again.",
-        toastLength: Toast.LENGTH_SHORT,
-        gravity: ToastGravity.TOP,
-      );
+      Fluttertoast.showToast(msg: "Payment reference not found. Please try again.");
       return;
     }
     final prefs = await SharedPreferences.getInstance();
@@ -137,11 +134,7 @@ class PaymentProvider with ChangeNotifier {
       debugPrint("[PaymentProvider] Failure Response Body: ${response.body}");
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        Fluttertoast.showToast(
-          msg: "Please try again",
-          toastLength: Toast.LENGTH_SHORT,
-          gravity: ToastGravity.TOP,
-        );
+        Fluttertoast.showToast(msg: "Please try again");
         debugPrint("[PaymentProvider] Payment failure recorded successfully.");
       } else {
         debugPrint("[PaymentProvider] Failed to record payment failure.");
@@ -155,6 +148,10 @@ class PaymentProvider with ChangeNotifier {
     required String estimateId,
     required String addressId,
   }) async {
+    if (_isCreating) {
+      debugPrint("[PaymentProvider] Skipping create; a create call is already in progress.");
+      return null;
+    }
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('access_token');
 
@@ -170,6 +167,7 @@ class PaymentProvider with ChangeNotifier {
         "addressId: $addressId}");
 
     try {
+      _isCreating = true;
       final response = await http.post(
         url,
         headers: {
@@ -191,8 +189,7 @@ class PaymentProvider with ChangeNotifier {
         //Store required fields
         razorpayOrderId = data['razorpayOrderId'];
         paymentId = data['paymentId'];
-        SharedPreferences prefs =
-            await SharedPreferences.getInstance();
+        SharedPreferences prefs = await SharedPreferences.getInstance();
         await prefs.setString('razorpayOrderId', razorpayOrderId!);
         await prefs.setString('paymentId', paymentId!);
         debugPrint("[PaymentProvider] Order ID: $razorpayOrderId");
@@ -210,11 +207,7 @@ class PaymentProvider with ChangeNotifier {
             );
           } else {
             // We don't have a payment id to associate; notify and skip reporting
-            Fluttertoast.showToast(
-              msg: "An existing payment was found for this estimate.",
-              toastLength: Toast.LENGTH_SHORT,
-              gravity: ToastGravity.TOP,
-            );
+            Fluttertoast.showToast(msg: "An existing payment was found for this estimate.");
             debugPrint(
                 "[PaymentProvider] Existing payment found but no paymentId cached; not reporting failure.");
           }
@@ -227,8 +220,46 @@ class PaymentProvider with ChangeNotifier {
       }
     } catch (e) {
       debugPrint("[PaymentProvider] Exception: $e");
+    } finally {
+      _isCreating = false;
     }
 
+    return null;
+  }
+
+  Future<Map<String, String>?> loadCachedPaymentReferences() async {
+    final prefs = await SharedPreferences.getInstance();
+    final cachedOrderId = prefs.getString('razorpayOrderId') ?? '';
+    final cachedPaymentId = prefs.getString('paymentId') ?? '';
+    if (cachedOrderId.isNotEmpty && cachedPaymentId.isNotEmpty) {
+      razorpayOrderId = cachedOrderId;
+      paymentId = cachedPaymentId;
+      debugPrint('[PaymentProvider] Using cached refs: orderId=$cachedOrderId, paymentId=$cachedPaymentId');
+      return {
+        'razorpayOrderId': cachedOrderId,
+        'paymentId': cachedPaymentId,
+      };
+    }
+    return null;
+  }
+
+  Future<Map<String, String>?> ensurePaymentOrder({
+    required String estimateId,
+    required String addressId,
+  }) async {
+    // 1) Try cached
+    final cached = await loadCachedPaymentReferences();
+    if (cached != null) {
+      return cached;
+    }
+    // 2) Create new
+    final created = await createPaymentOrder(estimateId: estimateId, addressId: addressId);
+    if (created != null) {
+      return {
+        'razorpayOrderId': razorpayOrderId ?? '',
+        'paymentId': paymentId ?? '',
+      };
+    }
     return null;
   }
 

@@ -20,16 +20,25 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final List<String> imagePaths = List.generate(
-    12,
+    10,
         (index) => 'assets/home/${index + 1}.jpg',
   );
 
-  int _currentImageIndex = 0;
+  final double kDesignWidth = 393.0; // Reference width (e.g., iPhone 14 Pro)
+  final double kDesignHeight = 852.0; // Reference height (e.g., iPhone 14 Pro)
+
   int _currentPage = 0;
   Timer? _timer;
   bool _isUploading = false;
   PageController? _pageController;
   bool _imagesPrecached = false;
+
+  double getProportionalSize(double size) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final screenHeight = MediaQuery.of(context).size.height;
+    final scaleFactor = (screenWidth + screenHeight) / (kDesignWidth + kDesignHeight);
+    return size * scaleFactor;
+  }
 
   @override
   void initState() {
@@ -41,7 +50,6 @@ class _HomeScreenState extends State<HomeScreen> {
     getNotificationPermission();
   }
 
-  /// Request notification permission and print FCM token
   Future<void> getNotificationPermission() async {
     try {
       final messaging = FirebaseMessaging.instance;
@@ -78,8 +86,8 @@ class _HomeScreenState extends State<HomeScreen> {
       if (controller != null && controller.hasClients) {
         controller.animateToPage(
           nextPage,
-          duration: const Duration(milliseconds: 2400), // smoother & longer
-          curve: Curves.easeInOutCubicEmphasized, // buttery smooth
+          duration: const Duration(milliseconds: 2400),
+          curve: Curves.easeInOutCubicEmphasized,
         );
         _currentPage = nextPage;
       }
@@ -93,7 +101,6 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  /// Handle selected images and upload them
   Future<void> _handleSelectedImages(List<String> imagePaths) async {
     try {
       final provider = Provider.of<ProductProvider>(context, listen: false);
@@ -118,26 +125,22 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// Handle loading state changes
   void _handleLoadingState(bool isLoading) {
     setState(() {
       _isUploading = isLoading;
     });
   }
 
-  /// Handle errors
   void _handleError(String error) {
     _showErrorMessage(error);
   }
 
-  /// Show error message using SnackBar
   void _showErrorMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
   }
 
-  /// Show the image source selection dialog
   void _showImageSourceDialog() {
     ImageSourceSelector.showImageSourceDialog(
       context,
@@ -147,24 +150,22 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Inside build method
   @override
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
     final screenWidth = MediaQuery.of(context).size.width;
-
-    final bool isSmallScreen = screenHeight < 700 || screenWidth < 360;
-    final double responsiveBottomPadding =
-    isSmallScreen ? 100 : 120 + MediaQuery.of(context).padding.bottom;
-    final double logoSize = screenWidth * 0.15; // dynamic logo size
+    final safeAreaTop = MediaQuery.of(context).padding.top;
+    final safeAreaBottom = MediaQuery.of(context).padding.bottom;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        toolbarHeight: 0,
-        systemOverlayStyle: SystemUiOverlayStyle.dark,
+        systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(
+          statusBarIconBrightness: Brightness.dark,
+        ),
       ),
       body: DefaultTextStyle.merge(
         style: const TextStyle(
@@ -173,6 +174,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         child: Stack(
           children: [
+            /// Background
             Positioned.fill(
               child: SvgPicture.asset(
                 'assets/background.svg',
@@ -184,164 +186,165 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: Colors.black.withOpacity(0.22),
               ),
             ),
-            SingleChildScrollView(
-              padding: EdgeInsets.only(bottom: responsiveBottomPadding),
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            IconButton(
-                              icon: const Icon(
-                                Icons.notifications_none,
-                                color: AartisauColors.brandBlack,
-                              ),
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) =>
-                                    const NotificationScreen(),
-                                  ),
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: isSmallScreen ? 0 : 10),
 
-                        /// LOGO + TITLE + TAGLINE
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Image.asset(
-                              'assets/icons/logo.png',
-                              height: logoSize,
+            /// Main Content
+            Container(
+              padding: EdgeInsets.only(top: safeAreaTop, bottom: safeAreaBottom),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  /// Notification Icon
+                  Align(
+                    alignment: Alignment.topRight,
+                    child: Padding(
+                      padding: EdgeInsets.only(right: getProportionalSize(24)),
+                      child: IconButton(
+                        iconSize: getProportionalSize(24),
+                        icon: const Icon(
+                          Icons.notifications_none,
+                          color: AartisauColors.brandBlack,
+                        ),
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const NotificationScreen(),
                             ),
-                            const SizedBox(width: 6),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'AARTISAU',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: logoSize * 0.8  ,
-                                    letterSpacing: 1.5,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.0,
-                                  ),
-                                ),
-                                Text(
-                                  "Handcrafted ~ Handcrafted",
-                                  style: TextStyle(
-                                    color: Colors.white.withOpacity(0.85),
-                                    fontSize: screenWidth * 0.025,
-                                    fontWeight: FontWeight.w300,
-                                    letterSpacing: 0.7,
-                                    height: 1.2,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        )
-                      ],
+                          );
+                        },
+                      ),
                     ),
                   ),
 
-                  /// inside build → after logo section
-
-                  /// space after logo (increased to push things down more)
-                  SizedBox(height: screenHeight * 0.055), // ⬅️ increased spacing
-
-// Image Slider
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final double boxSize = screenWidth * 0.82; // balanced size
-                      return Container(
-                        width: boxSize,
-                        height: boxSize,
-                        margin: EdgeInsets.symmetric(horizontal: screenWidth * 0.05),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(16),
-                          child: PageView.builder(
-                            controller: _pageController!,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: null,
-                            onPageChanged: (index) {
-                              setState(() {
-                                _currentPage = index;
-                                _currentImageIndex = index % imagePaths.length;
-                              });
-                            },
-                            itemBuilder: (context, index) {
-                              final int realIndex = index % imagePaths.length;
-                              return Image.asset(
-                                imagePaths[realIndex],
-                                fit: BoxFit.cover,
-                                width: double.infinity,
-                              );
-                            },
-                          ),
+                  SizedBox(height: getProportionalSize(10)),
+                  /// LOGO + TITLE
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Image.asset(
+                        'assets/icons/logo.png',
+                        height: getProportionalSize(70.0),
+                      ),
+                      SizedBox(width: getProportionalSize(6)),
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'AARTISAU',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: getProportionalSize(47.0),
+                                letterSpacing: 1.5,
+                                fontWeight: FontWeight.w400,
+                                height: 1.0,
+                              ),
+                            ),
+                            Padding(
+                              padding: EdgeInsets.only(
+                                left: getProportionalSize(58.0),
+                              ),
+                              child: Row( // Changed from Text to Row
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    "Handrafted",
+                                    style: TextStyle(
+                                      color: Colors.white.withOpacity(0.85),
+                                      fontSize: getProportionalSize(9.8),
+                                      fontWeight: FontWeight.w300,
+                                      letterSpacing: 0.9,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(width: getProportionalSize(4)), // Spacing before tilda image
+                                  Image.asset(
+                                    'assets/logos/tilda.png', // Your tilda image
+                                    height: getProportionalSize(9.8 * 1.2), // Match text height
+                                    fit: BoxFit.contain,
+                                  ),
+                                  SizedBox(width: getProportionalSize(4)), // Spacing after tilda image
+                                  Text(
+                                    "Handcrafted",
+                                    style: TextStyle(
+                                      color: Colors.white.withOpacity(0.85),
+                                      fontSize: getProportionalSize(9.8),
+                                      fontWeight: FontWeight.w300,
+                                      letterSpacing: 0.9,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                      );
-                    },
+                      ),
+                    ],
                   ),
 
-                  /// space after image box (increased)
-                  SizedBox(height: screenHeight * 0.01), // ⬅️ more spacing
+                  SizedBox(height: getProportionalSize(30)),
+                  /// Image slider
+                  Expanded(
+                    child: Container(
+                      width: screenWidth * 0.85,
+                      margin: EdgeInsets.symmetric(
+                        horizontal: getProportionalSize(20),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(getProportionalSize(16)),
+                        child: PageView.builder(
+                          controller: _pageController!,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemBuilder: (context, index) {
+                            final int realIndex = index % imagePaths.length;
+                            return Image.asset(
+                              imagePaths[realIndex],
+                              fit: BoxFit.cover,
+                              width: double.infinity,
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
 
-// Scan Icon
+                  SizedBox(height: getProportionalSize(20)),
+                  /// Scan Icon
                   GestureDetector(
                     onTap: _isUploading ? null : _showImageSourceDialog,
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        // color: Colors.black87,
-                      ),
-                      padding: EdgeInsets.all(isSmallScreen ? 12 : 14),
-                      child: Image.asset(
-                        'assets/icons/scan.png',
-                        width: screenWidth * 0.12,
-                        height: screenWidth * 0.12,
-                        fit: BoxFit.contain,
-                      ),
+                    child: Image.asset(
+                      'assets/icons/scan.png',
+                      width: getProportionalSize(47.0),
+                      height: getProportionalSize(47.0),
+                      fit: BoxFit.contain,
                     ),
                   ),
 
-                  /// space after scan icon
-                  SizedBox(height: screenHeight * 0.02), // ⬅️ more spacing
-
-// Share Your Idea Button
+                  SizedBox(height: getProportionalSize(20)),
+                  /// Share Idea button
                   Container(
-                    margin: EdgeInsets.symmetric(horizontal: screenWidth * 0.10),
+                    width: screenWidth * 0.85,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF2C2C2C),
-                        padding: EdgeInsets.symmetric(
-                            horizontal: screenWidth * 0.12,
-                            vertical: screenHeight * 0.01),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(getProportionalSize(12)),
                         ),
                         elevation: 0,
-                        minimumSize: Size(double.infinity, screenHeight * 0.06),
+                        minimumSize: Size(
+                          double.infinity,
+                          getProportionalSize(50.0),
+                        ),
                       ),
                       onPressed: _isUploading ? null : _showImageSourceDialog,
                       child: Text(
                         'SHARE YOUR IDEA',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: screenWidth * 0.060,
+                          fontSize: getProportionalSize(23.5),
                           fontWeight: FontWeight.w600,
                           letterSpacing: 1.0,
                         ),
@@ -349,46 +352,46 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
 
-                  /// space after button
-                  SizedBox(height: screenHeight * 0.04), // ⬅️ more spacing
-
-// Bottom tagline
-                  Text(
-                    'Created by you, Crafted by us',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.9),
-                      fontSize: screenWidth * 0.050,
-                      height: 1.0,
-                      fontWeight: FontWeight.w400,
-                      letterSpacing: 0.3,
+                  SizedBox(height: getProportionalSize(20)),
+                  /// Tagline
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: getProportionalSize(30),
+                    ),
+                    child: Text(
+                      'Created by you, Crafted by us',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.9),
+                        fontSize: getProportionalSize(19.65),
+                        fontWeight: FontWeight.w400,
+                      ),
                     ),
                   ),
-
-
-                  SizedBox(height: screenHeight * 0.03),
+                  SizedBox(height: getProportionalSize(10)),
                 ],
               ),
             ),
-            // Loading overlay
+
+            /// Loading Overlay
             if (_isUploading)
               Container(
                 color: Colors.black.withOpacity(0.5),
-                child: const Center(
+                child: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(
+                        valueColor: const AlwaysStoppedAnimation<Color>(
                           AartisauColors.brandWhite,
                         ),
                       ),
-                      SizedBox(height: 16),
+                      SizedBox(height: getProportionalSize(16)),
                       Text(
                         'Uploading images...',
                         style: TextStyle(
                           color: AartisauColors.brandWhite,
-                          fontSize: 16,
+                          fontSize: getProportionalSize(16),
                           fontWeight: FontWeight.w500,
                         ),
                       ),

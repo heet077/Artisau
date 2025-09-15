@@ -1,6 +1,6 @@
 class AdditionalCost {
   final String description;
-  final int? amount;
+  final double? amount;
 
   AdditionalCost({
     required this.description,
@@ -13,22 +13,24 @@ class AdditionalCost {
     }
     return AdditionalCost(
       description: json['description'] ?? '',
-      amount: json['amount'] is int
+      amount: json['amount'] is double
           ? json['amount']
-          : int.tryParse('${json['amount']}'),
+          : json['amount'] is int
+              ? json['amount'].toDouble()
+              : double.tryParse('${json['amount']}'),
     );
   }
 }
 
 class EstimateModel {
   final String? id;
-  final int? materialCost;
-  final int? laborCost;
+  final double? materialCost;
+  final double? laborCost;
   final List<AdditionalCost> additionalCosts;
-  final int? subtotal;
-  final int? taxRate;
-  final int? taxAmount;
-  final int? totalAmount;
+  final double? subtotal;
+  final double? taxRate;
+  final double? taxAmount;
+  final double? totalAmount;
   final String? currency;
   final DateTime? estimatedDelivery;
   final DateTime? validUntil;
@@ -60,28 +62,40 @@ class EstimateModel {
   factory EstimateModel.fromJson(Map<String, dynamic> json) {
     return EstimateModel(
       id: json['_id'] ?? json['id'],
-      materialCost: json['materialCost'] is int
+      materialCost: json['materialCost'] is double
           ? json['materialCost']
-          : int.tryParse('${json['materialCost']}'),
-      laborCost: json['laborCost'] is int
+          : json['materialCost'] is int
+              ? json['materialCost'].toDouble()
+              : double.tryParse('${json['materialCost']}'),
+      laborCost: json['laborCost'] is double
           ? json['laborCost']
-          : int.tryParse('${json['laborCost']}'),
+          : json['laborCost'] is int
+              ? json['laborCost'].toDouble()
+              : double.tryParse('${json['laborCost']}'),
       additionalCosts: (json['additionalCosts'] as List? ?? [])
           .where((e) => e != null) // remove null entries
           .map((e) => AdditionalCost.fromJson(e as Map<String, dynamic>))
           .toList(),
-      subtotal: json['subtotal'] is int
+      subtotal: json['subtotal'] is double
           ? json['subtotal']
-          : int.tryParse('${json['subtotal']}'),
-      taxRate: json['taxRate'] is int
+          : json['subtotal'] is int
+              ? json['subtotal'].toDouble()
+              : double.tryParse('${json['subtotal']}'),
+      taxRate: json['taxRate'] is double
           ? json['taxRate']
-          : int.tryParse('${json['taxRate']}'),
-      taxAmount: json['taxAmount'] is int
+          : json['taxRate'] is int
+              ? json['taxRate'].toDouble()
+              : double.tryParse('${json['taxRate']}'),
+      taxAmount: json['taxAmount'] is double
           ? json['taxAmount']
-          : int.tryParse('${json['taxAmount']}'),
-      totalAmount: json['totalAmount'] is int
+          : json['taxAmount'] is int
+              ? json['taxAmount'].toDouble()
+              : double.tryParse('${json['taxAmount']}'),
+      totalAmount: json['totalAmount'] is double
           ? json['totalAmount']
-          : int.tryParse('${json['totalAmount']}'),
+          : json['totalAmount'] is int
+              ? json['totalAmount'].toDouble()
+              : double.tryParse('${json['totalAmount']}'),
       currency: json['currency'],
       estimatedDelivery: json['estimatedDelivery'] != null
           ? DateTime.tryParse(json['estimatedDelivery'])

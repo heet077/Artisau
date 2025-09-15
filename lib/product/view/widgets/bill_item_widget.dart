@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class BillItemWidget extends StatelessWidget {
   final String title;
   final String? subtitle;
-  final int? amount;
+  final double? amount;
   final String currency;
   final bool isTotal;
   final bool showDivider;
@@ -57,7 +57,7 @@ class BillItemWidget extends StatelessWidget {
               ),
               if (amount != null)
                 Text(
-                  ' ${currency == 'INR' ? '₹' : currency}${amount?.toString() ?? '0'}',
+                  ' ${currency == 'INR' ? '₹' : currency}${amount?.toStringAsFixed(2) ?? '0.00'}',
                   style: TextStyle(
                     fontSize: isTotal ? 16 : 14,
                     fontWeight: isTotal ? FontWeight.bold : FontWeight.w500,

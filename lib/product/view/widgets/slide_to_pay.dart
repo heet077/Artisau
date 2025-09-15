@@ -27,7 +27,6 @@ class SlideToPay extends StatefulWidget {
 class _SlideToPayState extends State<SlideToPay>
     with SingleTickerProviderStateMixin {
   late AnimationController _animationController;
-  late Animation<double> _slideAnimation;
   double _dragPosition = 0.0;
   double _containerWidth = 0.0;
   bool _isCompleted = false;
@@ -46,13 +45,6 @@ class _SlideToPayState extends State<SlideToPay>
       duration: const Duration(milliseconds: 300),
       vsync: this,
     );
-    _slideAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeInOut,
-    ));
   }
 
   @override
@@ -75,6 +67,18 @@ class _SlideToPayState extends State<SlideToPay>
     final threshold = _containerWidth - 100;
 
     if (_dragPosition >= threshold) {
+      // Check if address is selected
+      if (widget.selectedAddressId.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Please select a delivery address first."),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        _animateBack();
+        return;
+      }
+
       // Vibrate
       HapticFeedback.lightImpact();
 
@@ -82,15 +86,17 @@ class _SlideToPayState extends State<SlideToPay>
       _animationController.forward();
 
       try {
-        // Step 1: Create payment order
-        final paymentData = await _paymentProvider.createPaymentOrder(
+        // Step 1: Ensure payment order (use cached if available, create otherwise)
+        final refs = await _paymentProvider.ensurePaymentOrder(
           estimateId: widget.orderId,
           addressId: widget.selectedAddressId,
         );
 
-        if (paymentData != null) {
-          final razorpayOrderId = _paymentProvider.razorpayOrderId!;
-          final paymentId = _paymentProvider.paymentId!;
+        if (refs != null &&
+            (refs['razorpayOrderId']?.isNotEmpty == true) &&
+            (refs['paymentId']?.isNotEmpty == true)) {
+          final razorpayOrderId = refs['razorpayOrderId']!;
+          final paymentId = refs['paymentId']!;
           final amount = double.parse(widget.totalAmount);
           // Step 2: Start Razorpay payment
           await _paymentService.startPayment(
@@ -110,6 +116,12 @@ class _SlideToPayState extends State<SlideToPay>
         }
       } catch (e) {
         debugPrint("[_onPanEnd] ❌ Exception: $e");
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Payment failed: ${e.toString()}"),
+            backgroundColor: Colors.red,
+          ),
+        );
         _animateBack();
         setState(() => _isCompleted = false);
       }

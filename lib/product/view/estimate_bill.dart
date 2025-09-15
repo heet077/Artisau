@@ -141,19 +141,110 @@ class _EstimateBillPageState extends State<EstimateBillPage> {
             ),
       bottomSheet: _isPaymentCompleted || estimate == null
           ? null
-          : SlideToPay(
-              totalAmount: _formatCurrency(estimate.totalAmount),
-              currency: estimate.currency ?? '₹',
-              onPaymentComplete: () => _onPaymentComplete(estimate),
-              selectedAddressId: _selectedAddress?.id ?? '',
-              orderId: estimate.id ?? '',
-            ),
+          : _buildPaymentSection(estimate),
     );
   }
 
   bool _hasValidAddresses() {
     final addresses = widget.user.addresses;
     return addresses != null && addresses.isNotEmpty;
+  }
+
+  Widget _buildPaymentSection(EstimateModel estimate) {
+    // Check if user has addresses
+    if (!_hasValidAddresses()) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6)],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.location_off,
+              color: Colors.orange,
+              size: 48,
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Address Required',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.orange,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Please add a delivery address before making payment.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: () {
+                // Navigate to profile screen to add address
+                Navigator.pushNamed(context, '/profile');
+              },
+              icon: const Icon(Icons.add_location),
+              label: const Text('Add Address'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AartisauColors.buttonColor,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Check if address is selected
+    if (_selectedAddress == null) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6)],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.location_on,
+              color: Colors.blue,
+              size: 48,
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Select Address',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.blue,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Please select a delivery address to proceed with payment.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // All good, show payment slider
+    return SlideToPay(
+      totalAmount: _formatCurrency(estimate.totalAmount),
+      currency: estimate.currency ?? '₹',
+      onPaymentComplete: () => _onPaymentComplete(estimate),
+      selectedAddressId: _selectedAddress!.id!,
+      orderId: estimate.id ?? '',
+    );
   }
 
   Widget _buildHeader(EstimateModel estimate) {
