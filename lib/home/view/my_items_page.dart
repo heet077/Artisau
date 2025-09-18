@@ -10,6 +10,8 @@ import 'package:provider/provider.dart';
 import 'package:aartisau/core/constants/color.dart';
 import 'package:flutter_phone_direct_caller/flutter_phone_direct_caller.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:aartisau/home/view/widgets/image_source_selector.dart';
+import 'package:aartisau/home/view/product_request_screen.dart';
 
 class MyItemsPage extends StatefulWidget {
   const MyItemsPage({Key? key}) : super(key: key);
@@ -22,6 +24,7 @@ class _MyItemsPageState extends State<MyItemsPage> {
   bool _isLoading = false;
   UserModel? _user;
   // CameraDescription? _camera;
+  bool _isUploading = false;
 
   @override
   void initState() {
@@ -49,6 +52,7 @@ class _MyItemsPageState extends State<MyItemsPage> {
     }
   }
 
+  // ignore: unused_element
   Future<void> _makePhoneCall(String number) async {
     // Request CALL_PHONE permission first
     var status = await Permission.phone.status;
@@ -61,6 +65,60 @@ class _MyItemsPageState extends State<MyItemsPage> {
     } else {
       debugPrint("Phone call permission denied");
     }
+  }
+
+  /// Show error message using SnackBar
+  void _showErrorMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  /// Handle loading state changes for image upload
+  void _handleLoadingState(bool isLoading) {
+    setState(() {
+      _isUploading = isLoading;
+    });
+  }
+
+  /// Handle errors from image selection/upload
+  void _handleError(String error) {
+    _showErrorMessage(error);
+  }
+
+  /// Handle selected images: upload then navigate to request screen
+  Future<void> _handleSelectedImages(List<String> imagePaths) async {
+    try {
+      final provider = Provider.of<ProductProvider>(context, listen: false);
+      final result = await provider.uploadImages(imagePaths);
+
+      if (result != null) {
+        final requestId = result['requestId'];
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ProductRequestScreen(
+              imagePaths: imagePaths,
+              requestId: requestId,
+            ),
+          ),
+        );
+      } else {
+        _showErrorMessage(provider.error ?? "Upload failed");
+      }
+    } catch (e) {
+      _showErrorMessage('Upload error: $e');
+    }
+  }
+
+  /// Open the image source selection dialog
+  void _showImageSourceDialog() {
+    ImageSourceSelector.showImageSourceDialog(
+      context,
+      onImagesSelected: _handleSelectedImages,
+      onLoadingStateChanged: _handleLoadingState,
+      onError: _handleError,
+    );
   }
 
   @override
@@ -146,9 +204,7 @@ class _MyItemsPageState extends State<MyItemsPage> {
                                 ),
                                 const SizedBox(height: 30),
                                 ElevatedButton(
-                                  onPressed: () {
-                                    Navigator.pop(context); // Go back to home
-                                  },
+                                  onPressed: _isUploading ? null : _showImageSourceDialog,
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AartisauColors.buttonColor,
                                     padding: const EdgeInsets.symmetric(

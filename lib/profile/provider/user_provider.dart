@@ -177,4 +177,48 @@ class UserProvider with ChangeNotifier {
     _isLoading = false;
     notifyListeners();
   }
+
+  Future<void> deleteUserAddress(String addressId) async {
+    _isLoading = true;
+    notifyListeners();
+
+    final String deleteAddressUrl = '$userUrl/users/addresses/$addressId';
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('access_token');
+
+      if (token == null) {
+        _error = "No token found";
+        _isLoading = false;
+        notifyListeners();
+        return;
+      }
+
+      final response = await http.delete(
+        Uri.parse(deleteAddressUrl),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      debugPrint("Deleting address at $deleteAddressUrl");
+      debugPrint("Response status: ${response.statusCode}");
+      debugPrint("Response body: ${response.body}");
+
+      if (response.statusCode == 200 || response.statusCode == 204) {
+        _error = null;
+        await fetchUserProfile();
+      } else {
+        final errorData = jsonDecode(response.body);
+        _error = errorData['message'] ?? 'Failed to delete address';
+      }
+    } catch (e) {
+      _error = 'Something went wrong: $e';
+    }
+
+    _isLoading = false;
+    notifyListeners();
+  }
 }

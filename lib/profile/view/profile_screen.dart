@@ -1,4 +1,3 @@
-import 'package:aartisau/auth/view/login_screen.dart';
 import 'package:aartisau/core/constants/color.dart';
 import 'package:aartisau/profile/provider/user_provider.dart';
 import 'package:aartisau/profile/view/add_address_dialog.dart';
@@ -220,7 +219,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   itemBuilder: (context, index) => AddressCard(
                     address: addresses[index],
                     onEdit: () => _showEditAddressDialog(addresses[index]),
-                    onDelete: () => _showDeleteDialog(addresses[index]),
+                    onDelete: () => _confirmAndDelete(addresses[index]),
                   ),
                 ),
         ),
@@ -290,7 +289,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  void _showDeleteDialog(AddressModel address) {
+  void _confirmAndDelete(AddressModel address) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -302,11 +301,18 @@ class _ProfileScreenState extends State<ProfileScreen>
               onPressed: () => Navigator.pop(context),
               child: const Text('Cancel')),
           TextButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(context);
+              final userProvider = context.read<UserProvider>();
+              await userProvider.deleteUserAddress(address.id!);
+              if (!mounted) return;
+              final message = userProvider.error ?? 'Address deleted';
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                    content: Text('Delete functionality coming soon')),
+                SnackBar(
+                  content: Text(message),
+                  backgroundColor:
+                      userProvider.error == null ? Colors.green : Colors.red,
+                ),
               );
             },
             child: const Text('Delete', style: TextStyle(color: Colors.red)),

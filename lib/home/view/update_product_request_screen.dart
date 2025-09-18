@@ -82,6 +82,14 @@ class _UpdateProductRequestScreenState
     if (req.deadline != null) {
       _selectedDeadline = DateTime.tryParse(req.deadline!);
     }
+
+    // Ensure dropdown values are valid
+    if (!_categories.contains(_selectedCategory)) {
+      _selectedCategory = _categories.first;
+    }
+    if (!_priorities.contains(_selectedPriority)) {
+      _selectedPriority = _priorities[1]; // default to 'medium'
+    }
   }
 
   @override
@@ -325,8 +333,9 @@ class _UpdateProductRequestScreenState
     required List<String> items,
     required void Function(String?) onChanged,
   }) {
+    final String? currentValue = items.contains(value) ? value : null;
     return DropdownButtonFormField<String>(
-      value: value,
+      value: currentValue,
       decoration: InputDecoration(
         labelText: label,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),

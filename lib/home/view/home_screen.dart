@@ -25,7 +25,6 @@ class _HomeScreenState extends State<HomeScreen> {
   );
 
   final double kDesignWidth = 393.0; // Reference width (e.g., iPhone 14 Pro)
-  final double kDesignHeight = 852.0; // Reference height (e.g., iPhone 14 Pro)
 
   int _currentPage = 0;
   Timer? _timer;
@@ -34,10 +33,10 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _imagesPrecached = false;
 
   double getProportionalSize(double size) {
+    // Use screen width as the primary scaling factor for consistency
+    // across devices with different aspect ratios.
     final screenWidth = MediaQuery.of(context).size.width;
-    final screenHeight = MediaQuery.of(context).size.height;
-    final scaleFactor = (screenWidth + screenHeight) / (kDesignWidth + kDesignHeight);
-    return size * scaleFactor;
+    return size * (screenWidth / kDesignWidth);
   }
 
   @override
@@ -152,7 +151,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height;
     final screenWidth = MediaQuery.of(context).size.width;
     final safeAreaTop = MediaQuery.of(context).padding.top;
     final safeAreaBottom = MediaQuery.of(context).padding.bottom;
@@ -166,6 +164,8 @@ class _HomeScreenState extends State<HomeScreen> {
         systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(
           statusBarIconBrightness: Brightness.dark,
         ),
+        toolbarHeight: 0,
+        automaticallyImplyLeading: false,
       ),
       body: DefaultTextStyle.merge(
         style: const TextStyle(
@@ -237,16 +237,16 @@ class _HomeScreenState extends State<HomeScreen> {
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: getProportionalSize(47.0),
-                                letterSpacing: 1.5,
+                                letterSpacing: getProportionalSize(1.5),
                                 fontWeight: FontWeight.w400,
                                 height: 1.0,
                               ),
                             ),
                             Padding(
                               padding: EdgeInsets.only(
-                                left: getProportionalSize(58.0),
+                                left: getProportionalSize(50.0),
                               ),
-                              child: Row( // Changed from Text to Row
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
@@ -255,24 +255,24 @@ class _HomeScreenState extends State<HomeScreen> {
                                       color: Colors.white.withOpacity(0.85),
                                       fontSize: getProportionalSize(9.8),
                                       fontWeight: FontWeight.w300,
-                                      letterSpacing: 0.9,
+                                      letterSpacing: getProportionalSize(0.9),
                                       height: 1.2,
                                     ),
                                   ),
-                                  SizedBox(width: getProportionalSize(4)), // Spacing before tilda image
+                                  SizedBox(width: getProportionalSize(4)),
                                   Image.asset(
-                                    'assets/logos/tilda.png', // Your tilda image
-                                    height: getProportionalSize(9.8 * 1.2), // Match text height
+                                    'assets/logos/tilda.png',
+                                    height: getProportionalSize(9.8 * 1.2),
                                     fit: BoxFit.contain,
                                   ),
-                                  SizedBox(width: getProportionalSize(4)), // Spacing after tilda image
+                                  SizedBox(width: getProportionalSize(4)),
                                   Text(
                                     "Handcrafted",
                                     style: TextStyle(
                                       color: Colors.white.withOpacity(0.85),
                                       fontSize: getProportionalSize(9.8),
                                       fontWeight: FontWeight.w300,
-                                      letterSpacing: 0.9,
+                                      letterSpacing: getProportionalSize(0.9),
                                       height: 1.2,
                                     ),
                                   ),
@@ -346,7 +346,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           color: Colors.white,
                           fontSize: getProportionalSize(23.5),
                           fontWeight: FontWeight.w600,
-                          letterSpacing: 1.0,
+                          letterSpacing: getProportionalSize(1.0),
                         ),
                       ),
                     ),

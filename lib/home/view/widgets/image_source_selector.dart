@@ -46,13 +46,20 @@ class ImageSourceSelector {
       }
 
       if (images.isNotEmpty) {
-        final compressedImages = await Future.wait(images.map((e) async {
-          final originalFile = File(e.path);
-          return await ImageUtils.compressAndConvertToJpeg(originalFile);
-        }));
+        final List<File> processedFiles = [];
+        for (final x in images) {
+          final originalFile = File(x.path);
+          final File? cropped = await ImageUtils.cropImage(originalFile);
+          if (cropped != null) {
+            final compressed = await ImageUtils.compressAndConvertToJpeg(cropped);
+            processedFiles.add(compressed);
+          }
+        }
 
-        final imagePaths = compressedImages.map((f) => f.path).toList();
-        onImagesSelected(imagePaths);
+        if (processedFiles.isNotEmpty) {
+          final imagePaths = processedFiles.map((f) => f.path).toList();
+          onImagesSelected(imagePaths);
+        }
       }
     } catch (e) {
       onError?.call('Error picking image(s): $e');

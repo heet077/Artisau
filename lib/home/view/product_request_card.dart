@@ -88,7 +88,6 @@ class ProductRequestCard extends StatelessWidget {
                   // Actions Row
                   Flexible(
                     child: Row(
-                      mainAxisSize: MainAxisSize.min,
                       children: [
                       // Edit Button
                       if (item.id != null)
@@ -129,11 +128,11 @@ class ProductRequestCard extends StatelessWidget {
                       const Spacer(),
 
                       // Price (responsive: scales down to avoid overflow)
-                      if (_hasEstimate(item))
-                        Flexible(
+                      if (_hasEstimate(item)) Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerRight,
                             child: Text(
                               "₹${item.estimateAmount ?? '0.00'}",
                               maxLines: 1,
@@ -146,6 +145,7 @@ class ProductRequestCard extends StatelessWidget {
                             ),
                           ),
                         ),
+                      ),
                     ],
                     ),
                   ),

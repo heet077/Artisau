@@ -3,6 +3,7 @@ import 'package:aartisau/notification/provider/notification_provider.dart';
 import 'package:aartisau/order/provider/order_provider.dart';
 import 'package:aartisau/product/provider/product_provider.dart';
 import 'package:aartisau/splash_screen.dart';
+import 'package:aartisau/profile/view/profile_screen.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -53,7 +54,9 @@ class MyApp extends StatelessWidget {
           fontFamily: 'Roboto',
           visualDensity: VisualDensity.adaptivePlatformDensity,
         ),
-        
+        routes: {
+          '/profile': (context) => const ProfileScreen(),
+        },
         home: SplashScreen(),
       ),
     );
