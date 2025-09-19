@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:aartisau/core/constants/color.dart';
 import 'package:aartisau/home/view/product_request_screen.dart';
 import 'package:aartisau/home/view/widgets/image_source_selector.dart';
@@ -24,7 +25,9 @@ class _HomeScreenState extends State<HomeScreen> {
         (index) => 'assets/home/${index + 1}.jpg',
   );
 
-  final double kDesignWidth = 393.0; // Reference width (e.g., iPhone 14 Pro)
+  // Design constants
+  static const double kDesignWidth = 393.0;
+  static const double kDesignHeight = 852.0;
 
   int _currentPage = 0;
   Timer? _timer;
@@ -32,11 +35,58 @@ class _HomeScreenState extends State<HomeScreen> {
   PageController? _pageController;
   bool _imagesPrecached = false;
 
-  double getProportionalSize(double size) {
-    // Use screen width as the primary scaling factor for consistency
-    // across devices with different aspect ratios.
-    final screenWidth = MediaQuery.of(context).size.width;
-    return size * (screenWidth / kDesignWidth);
+  // Improved responsive sizing that considers both width and height
+  double getResponsiveSize(double size) {
+    final MediaQueryData mediaQuery = MediaQuery.of(context);
+    final double screenWidth = mediaQuery.size.width;
+    final double screenHeight = mediaQuery.size.height;
+
+    // Calculate scale factors for both dimensions
+    final double widthScale = screenWidth / kDesignWidth;
+    final double heightScale = screenHeight / kDesignHeight;
+
+    // Use the smaller scale factor to ensure content fits properly
+    final double scale = widthScale < heightScale ? widthScale : heightScale;
+
+    return size * scale;
+  }
+
+  // Text-specific scaling that considers text scale factor
+  double getResponsiveTextSize(double size) {
+    final MediaQueryData mediaQuery = MediaQuery.of(context);
+    final double screenWidth = mediaQuery.size.width;
+    final double textScaleFactor = mediaQuery.textScaleFactor.clamp(0.8, 1.3);
+
+    // Base scaling on width
+    final double scale = screenWidth / kDesignWidth;
+
+    // Apply text scale factor for accessibility
+    return size * scale * textScaleFactor;
+  }
+
+  // Icon-specific scaling
+  double getResponsiveIconSize(double size) {
+    final MediaQueryData mediaQuery = MediaQuery.of(context);
+    final double screenWidth = mediaQuery.size.width;
+
+    // Icons should scale with width but have reasonable bounds
+    final double scale = (screenWidth / kDesignWidth).clamp(0.8, 1.5);
+
+    return size * scale;
+  }
+
+  // Padding/margin scaling
+  double getResponsiveSpacing(double spacing) {
+    final MediaQueryData mediaQuery = MediaQuery.of(context);
+    final double screenWidth = mediaQuery.size.width;
+    final double screenHeight = mediaQuery.size.height;
+
+    // Use average of width and height scaling for spacing
+    final double widthScale = screenWidth / kDesignWidth;
+    final double heightScale = screenHeight / kDesignHeight;
+    final double scale = (widthScale + heightScale) / 2;
+
+    return spacing * scale;
   }
 
   @override
@@ -198,9 +248,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   Align(
                     alignment: Alignment.topRight,
                     child: Padding(
-                      padding: EdgeInsets.only(right: getProportionalSize(24)),
+                      padding: EdgeInsets.only(right: getResponsiveSpacing(24)),
                       child: IconButton(
-                        iconSize: getProportionalSize(24),
+                        iconSize: getResponsiveIconSize(24),
                         icon: const Icon(
                           Icons.notifications_none,
                           color: AartisauColors.brandBlack,
@@ -217,16 +267,17 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
 
-                  SizedBox(height: getProportionalSize(10)),
+                  SizedBox(height: getResponsiveSpacing(10)),
+
                   /// LOGO + TITLE
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Image.asset(
                         'assets/icons/logo.png',
-                        height: getProportionalSize(70.0),
+                        height: getResponsiveSize(70.0),
                       ),
-                      SizedBox(width: getProportionalSize(6)),
+                      SizedBox(width: getResponsiveSpacing(6)),
                       Flexible(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -236,15 +287,15 @@ class _HomeScreenState extends State<HomeScreen> {
                               'AARTISAU',
                               style: TextStyle(
                                 color: Colors.white,
-                                fontSize: getProportionalSize(47.0),
-                                letterSpacing: getProportionalSize(1.5),
+                                fontSize: getResponsiveTextSize(47.0),
+                                letterSpacing: getResponsiveSpacing(1.5),
                                 fontWeight: FontWeight.w400,
                                 height: 1.0,
                               ),
                             ),
                             Padding(
                               padding: EdgeInsets.only(
-                                left: getProportionalSize(50.0),
+                                left: getResponsiveSpacing(50.0),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -253,26 +304,26 @@ class _HomeScreenState extends State<HomeScreen> {
                                     "Handrafted",
                                     style: TextStyle(
                                       color: Colors.white.withOpacity(0.85),
-                                      fontSize: getProportionalSize(9.8),
+                                      fontSize: getResponsiveTextSize(9.8),
                                       fontWeight: FontWeight.w300,
-                                      letterSpacing: getProportionalSize(0.9),
+                                      letterSpacing: getResponsiveSpacing(0.9),
                                       height: 1.2,
                                     ),
                                   ),
-                                  SizedBox(width: getProportionalSize(4)),
+                                  SizedBox(width: getResponsiveSpacing(4)),
                                   Image.asset(
                                     'assets/logos/tilda.png',
-                                    height: getProportionalSize(9.8 * 1.2),
+                                    height: getResponsiveSize(9.8 * 1.2),
                                     fit: BoxFit.contain,
                                   ),
-                                  SizedBox(width: getProportionalSize(4)),
+                                  SizedBox(width: getResponsiveSpacing(4)),
                                   Text(
                                     "Handcrafted",
                                     style: TextStyle(
                                       color: Colors.white.withOpacity(0.85),
-                                      fontSize: getProportionalSize(9.8),
+                                      fontSize: getResponsiveTextSize(9.8),
                                       fontWeight: FontWeight.w300,
-                                      letterSpacing: getProportionalSize(0.9),
+                                      letterSpacing: getResponsiveSpacing(0.9),
                                       height: 1.2,
                                     ),
                                   ),
@@ -285,25 +336,30 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
 
-                  SizedBox(height: getProportionalSize(30)),
+                  SizedBox(height: getResponsiveSpacing(30)),
+
                   /// Image slider
                   Expanded(
                     child: Container(
                       width: screenWidth * 0.85,
                       margin: EdgeInsets.symmetric(
-                        horizontal: getProportionalSize(20),
+                        horizontal: getResponsiveSpacing(20),
                       ),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(getProportionalSize(16)),
+                        borderRadius: BorderRadius.circular(getResponsiveSpacing(16)),
                         child: PageView.builder(
                           controller: _pageController!,
                           physics: const NeverScrollableScrollPhysics(),
                           itemBuilder: (context, index) {
                             final int realIndex = index % imagePaths.length;
-                            return Image.asset(
-                              imagePaths[realIndex],
-                              fit: BoxFit.cover,
-                              width: double.infinity,
+                            return Transform.scale(
+                              scale: 1.05, // Slightly zoom in the image
+                              alignment: Alignment.center,
+                              child: Image.asset(
+                                imagePaths[realIndex],
+                                fit: BoxFit.cover,
+                                width: double.infinity,
+                              ),
                             );
                           },
                         ),
@@ -311,19 +367,21 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
 
-                  SizedBox(height: getProportionalSize(20)),
+                  SizedBox(height: getResponsiveSpacing(20)),
+
                   /// Scan Icon
                   GestureDetector(
                     onTap: _isUploading ? null : _showImageSourceDialog,
                     child: Image.asset(
                       'assets/icons/scan.png',
-                      width: getProportionalSize(47.0),
-                      height: getProportionalSize(47.0),
+                      width: getResponsiveSize(47.0),
+                      height: getResponsiveSize(47.0),
                       fit: BoxFit.contain,
                     ),
                   ),
 
-                  SizedBox(height: getProportionalSize(20)),
+                  SizedBox(height: getResponsiveSpacing(20)),
+
                   /// Share Idea button
                   Container(
                     width: screenWidth * 0.85,
@@ -331,12 +389,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF2C2C2C),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(getProportionalSize(12)),
+                          borderRadius: BorderRadius.circular(getResponsiveSpacing(12)),
                         ),
                         elevation: 0,
                         minimumSize: Size(
                           double.infinity,
-                          getProportionalSize(50.0),
+                          getResponsiveSize(50.0),
                         ),
                       ),
                       onPressed: _isUploading ? null : _showImageSourceDialog,
@@ -344,31 +402,32 @@ class _HomeScreenState extends State<HomeScreen> {
                         'SHARE YOUR IDEA',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: getProportionalSize(23.5),
+                          fontSize: getResponsiveTextSize(23.5),
                           fontWeight: FontWeight.w600,
-                          letterSpacing: getProportionalSize(1.0),
+                          letterSpacing: getResponsiveSpacing(1.0),
                         ),
                       ),
                     ),
                   ),
 
-                  SizedBox(height: getProportionalSize(20)),
+                  SizedBox(height: getResponsiveSpacing(20)),
+
                   /// Tagline
                   Padding(
                     padding: EdgeInsets.symmetric(
-                      horizontal: getProportionalSize(30),
+                      horizontal: getResponsiveSpacing(30),
                     ),
                     child: Text(
                       'Created by you, Crafted by us',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Colors.white.withOpacity(0.9),
-                        fontSize: getProportionalSize(19.65),
+                        fontSize: getResponsiveTextSize(19.65),
                         fontWeight: FontWeight.w400,
                       ),
                     ),
                   ),
-                  SizedBox(height: getProportionalSize(10)),
+                  SizedBox(height: getResponsiveSpacing(10)),
                 ],
               ),
             ),
@@ -386,12 +445,12 @@ class _HomeScreenState extends State<HomeScreen> {
                           AartisauColors.brandWhite,
                         ),
                       ),
-                      SizedBox(height: getProportionalSize(16)),
+                      SizedBox(height: getResponsiveSpacing(16)),
                       Text(
                         'Uploading images...',
                         style: TextStyle(
                           color: AartisauColors.brandWhite,
-                          fontSize: getProportionalSize(16),
+                          fontSize: getResponsiveTextSize(16),
                           fontWeight: FontWeight.w500,
                         ),
                       ),
