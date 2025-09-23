@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:aartisau/core/constants/color.dart';
+import 'package:aartisau/core/services/notification_service.dart';
 import 'package:aartisau/home/view/product_request_screen.dart';
 import 'package:aartisau/home/view/widgets/image_source_selector.dart';
 import 'package:aartisau/notification/provider/notification_provider.dart';
@@ -101,8 +102,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> getNotificationPermission() async {
     try {
-      final messaging = FirebaseMessaging.instance;
-      String? token = await messaging.getToken();
+      final notificationService = NotificationService();
+      String? token = await notificationService.getFCMToken();
       print("FCM Token: $token");
       final notifProvider =
       Provider.of<NotificationProvider>(context, listen: false);

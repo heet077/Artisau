@@ -2,6 +2,7 @@
 
 import 'dart:convert';
 import 'package:aartisau/core/services/shared_pref.dart';
+import 'package:aartisau/core/services/notification_service.dart';
 import 'package:aartisau/profile/models/user_model.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -87,6 +88,9 @@ class AuthProvider with ChangeNotifier {
           debugPrint("User saved: ${user.toJson()}");
         }
 
+        // Register FCM token after successful login
+        _registerFCMTokenAfterLogin();
+
         notifyListeners();
         return responseData['isNewUser'] ?? false;
       } else {
@@ -159,6 +163,21 @@ class AuthProvider with ChangeNotifier {
     _accessToken = null;
     _refreshToken = null;
     await SharedPrefs.clearTokens();
+  }
+
+  // Register FCM token after successful login
+  Future<void> _registerFCMTokenAfterLogin() async {
+    try {
+      final notificationService = NotificationService();
+      final token = await notificationService.getFCMToken();
+      if (token != null) {
+        debugPrint("FCM Token obtained after login: $token");
+        // Note: The actual registration with your backend will be handled by the NotificationProvider
+        // when the user navigates to the home screen or when explicitly called
+      }
+    } catch (e) {
+      debugPrint("Error getting FCM token after login: $e");
+    }
   }
 
   // Refresh     method (implement if your API supports it)

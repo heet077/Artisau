@@ -4,6 +4,7 @@ import 'package:aartisau/order/provider/order_provider.dart';
 import 'package:aartisau/product/provider/product_provider.dart';
 import 'package:aartisau/splash_screen.dart';
 import 'package:aartisau/profile/view/profile_screen.dart';
+import 'package:aartisau/core/services/notification_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -21,6 +22,10 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+  
+  // Initialize notification service
+  await NotificationService().initialize();
+  
   // Load environment variables
   try {
     await dotenv.load();
