@@ -12,149 +12,202 @@ class ProductRequestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-      child: Row(
-        children: [
-          // Product Image
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.network(
-              item.images.first.url,
-              height: 120,
-              width: 120,
-              fit: BoxFit.cover,
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool isNarrow = constraints.maxWidth < 360;
+        const double cardHeight = 100; // consistent height for image and details (non-narrow)
+
+        final Widget image = ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: isNarrow
+              ? AspectRatio(
+                  aspectRatio: 1.6, // wider banner-like image on small screens
+                  child: Image.network(
+                    item.images.first.url,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      color: Colors.grey.shade300,
+                      alignment: Alignment.center,
+                      child: const Icon(Icons.broken_image, color: Colors.grey),
+                    ),
+                  ),
+                )
+              : Image.network(
+                  item.images.first.url,
+                  height: cardHeight,
+                  width: cardHeight,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    height: cardHeight,
+                    width: cardHeight,
+                    color: Colors.grey.shade300,
+                    alignment: Alignment.center,
+                    child: const Icon(Icons.broken_image, color: Colors.grey),
+                  ),
+                ),
+        );
+
+        final Widget details = Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE0E0E0),
+            borderRadius: BorderRadius.circular(15),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.25),
+                offset: const Offset(0, 4),
+                blurRadius: 4,
+              )
+            ],
           ),
-          const SizedBox(width: 16),
-
-          // Details
-          Expanded(
-            child: Container(
-              height: 120,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE0E0E0),
-                borderRadius: BorderRadius.circular(15),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.25),
-                    offset: const Offset(0, 4),
-                    blurRadius: 4,
-                  )
-                ],
-              ),
-              child: Column(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // Title & Status
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          item.title,
-                          style: const TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.bold),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                  Expanded(
+                    child: Text(
+                      item.title,
+                      style: TextStyle(
+                        fontSize: isNarrow ? 14 : 16,
+                        fontWeight: FontWeight.bold,
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: ProductCardHelper.getStatusColor(item.status),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          item.status.asString,
-                          style: const TextStyle(
-                              color: Colors.white, fontSize: 10),
-                        ),
-                      ),
-                    ],
+                      maxLines: isNarrow ? 2 : 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-
-                  // Description
-                  Text(
-                    item.description,
-                    style: const TextStyle(fontSize: 13),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-
-                  // Actions Row
-                  Flexible(
-                    child: Row(
-                      children: [
-                      // Edit Button
-                      if (item.id != null)
-                        _actionButton(
-                          icon: Icons.edit,
-                          label: "Edit",
-                          color: Colors.blue,
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => UpdateProductRequestScreen(
-                                request: item,
-                                imagePaths:
-                                    item.images.map((e) => e.url).toList(),
-                                requestId: item.id!,
-                              ),
-                            ),
-                          ),
-                        ),
-                      const SizedBox(width: 12),
-
-                      // Chat Button (if chatId available)
-                      if (item.chatId != null)
-                        _actionButton(
-                          icon: Icons.chat_bubble_outline,
-                          label: "Chat",
-                          color: Colors.green,
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => ChatScreen(
-                                chatId: item.chatId!,
-                                chatTitle: item.title,
-                              ),
-                            ),
-                          ),
-                        ),
-                      const Spacer(),
-
-                      // Price (responsive: scales down to avoid overflow)
-                      if (_hasEstimate(item)) Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              "₹${item.estimateAmount ?? '0.00'}",
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
-                                color: Colors.green,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: ProductCardHelper.getStatusColor(item.status),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      item.status.asString,
+                      style: TextStyle(color: Colors.white, fontSize: isNarrow ? 9 : 9),
                     ),
                   ),
                 ],
               ),
-            ),
+
+              const SizedBox(height: 2),
+              if (isNarrow)
+                Text(
+                  item.description,
+                  style: TextStyle(fontSize: 12),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                )
+              else
+                Flexible(
+                  child: Text(
+                    item.description,
+                    style: const TextStyle(fontSize: 12),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+
+              const SizedBox(height: 4),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        if (item.id != null)
+                          _actionButton(
+                            icon: Icons.edit,
+                            label: "Edit",
+                            color: Colors.blue,
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => UpdateProductRequestScreen(
+                                  request: item,
+                                  imagePaths: item.images.map((e) => e.url).toList(),
+                                  requestId: item.id!,
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (item.chatId != null)
+                          _actionButton(
+                            icon: Icons.chat_bubble_outline,
+                            label: "Chat",
+                            color: Colors.green,
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => ChatScreen(
+                                  chatId: item.chatId!,
+                                  chatTitle: item.title,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (_hasEstimate(item))
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          "₹${item.estimateAmount ?? '0.00'}",
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: isNarrow ? 14 : 15,
+                            color: Colors.green,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+
+        if (isNarrow) {
+          return Container(
+            margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                image,
+                const SizedBox(height: 12),
+                details,
+              ],
+            ),
+          );
+        }
+
+        return Container(
+          margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              image,
+              const SizedBox(width: 16),
+              Expanded(
+                child: SizedBox(
+                  height: cardHeight,
+                  child: details,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

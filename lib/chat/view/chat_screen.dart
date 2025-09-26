@@ -3,6 +3,8 @@ import 'package:aartisau/chat/view/widgets/message_bubble.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/constants/color.dart';
+
 class ChatScreen extends StatefulWidget {
   final String chatId;
   final String chatTitle;
@@ -94,7 +96,7 @@ class _ChatScreenState extends State<ChatScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.chatTitle),
-        backgroundColor: Theme.of(context).primaryColor,
+        backgroundColor: AartisauColors.buttonColor,
         foregroundColor: Colors.white,
         elevation: 1,
         actions: [

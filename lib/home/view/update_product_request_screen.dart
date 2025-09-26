@@ -191,7 +191,10 @@ class _UpdateProductRequestScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Update Product Request')),
+      appBar: AppBar(title: const Text('Update Product Request'),
+        backgroundColor: AartisauColors.buttonColor,
+          foregroundColor: Colors.white,
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Form(

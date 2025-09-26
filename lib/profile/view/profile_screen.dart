@@ -173,56 +173,90 @@ class _ProfileScreenState extends State<ProfileScreen>
   Widget _buildAddressesTab(UserProvider userProvider) {
     final addresses = userProvider.user?.addresses ?? [];
 
-    return Column(
-      children: [
-        Container(
-          margin: const EdgeInsets.all(20),
-          width: double.infinity,
-          height: 50,
-          child: ElevatedButton.icon(
-            onPressed: () => _showAddAddressDialog(),
-            icon: const Icon(Icons.add, color: AartisauColors.brandWhite),
-            label: const Text('Add New Address',
-                style:
-                    TextStyle(color: AartisauColors.brandWhite, fontSize: 16)),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AartisauColors.buttonColor,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
+    // Use CustomScrollView so the whole tab (including the button) scrolls smoothly
+    if (addresses.isEmpty) {
+      return CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Container(
+              margin: const EdgeInsets.all(20),
+              width: double.infinity,
+              height: 50,
+              child: ElevatedButton.icon(
+                onPressed: () => _showAddAddressDialog(),
+                icon: const Icon(Icons.add, color: AartisauColors.brandWhite),
+                label: const Text('Add New Address',
+                    style: TextStyle(
+                        color: AartisauColors.brandWhite, fontSize: 16)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AartisauColors.buttonColor,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ),
+          ),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.location_off,
+                      size: 64, color: AartisauColors.borderGrey),
+                  const SizedBox(height: 16),
+                  Text('No addresses added yet',
+                      style: TextStyle(
+                          fontSize: 18,
+                          color: AartisauColors.greyText,
+                          fontWeight: FontWeight.w500)),
+                  const SizedBox(height: 8),
+                  Text('Add your first address to get started',
+                      style: TextStyle(
+                          fontSize: 14, color: AartisauColors.blackText)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Container(
+            margin: const EdgeInsets.all(20),
+            width: double.infinity,
+            height: 50,
+            child: ElevatedButton.icon(
+              onPressed: () => _showAddAddressDialog(),
+              icon: const Icon(Icons.add, color: AartisauColors.brandWhite),
+              label: const Text('Add New Address',
+                  style: TextStyle(
+                      color: AartisauColors.brandWhite, fontSize: 16)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AartisauColors.buttonColor,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
             ),
           ),
         ),
-        Expanded(
-          child: addresses.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.location_off,
-                          size: 64, color: AartisauColors.borderGrey),
-                      const SizedBox(height: 16),
-                      Text('No addresses added yet',
-                          style: TextStyle(
-                              fontSize: 18,
-                              color: AartisauColors.greyText,
-                              fontWeight: FontWeight.w500)),
-                      const SizedBox(height: 8),
-                      Text('Add your first address to get started',
-                          style: TextStyle(
-                              fontSize: 14, color: AartisauColors.blackText)),
-                    ],
-                  ),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  itemCount: addresses.length,
-                  itemBuilder: (context, index) => AddressCard(
-                    address: addresses[index],
-                    onEdit: () => _showEditAddressDialog(addresses[index]),
-                    onDelete: () => _confirmAndDelete(addresses[index]),
-                  ),
-                ),
+        SliverList(
+          delegate: SliverChildBuilderDelegate(
+            (context, index) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: AddressCard(
+                address: addresses[index],
+                onEdit: () => _showEditAddressDialog(addresses[index]),
+                onDelete: () => _confirmAndDelete(addresses[index]),
+              ),
+            ),
+            childCount: addresses.length,
+          ),
         ),
+        const SliverToBoxAdapter(child: SizedBox(height: 12)),
       ],
     );
   }

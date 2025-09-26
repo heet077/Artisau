@@ -15,4 +15,25 @@
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">?android:colorBackground</item>
     </style>
+
+    <!-- Theme for UCropActivity to avoid status bar overlap and ensure toolbar is visible -->
+    <style name="AppTheme.UCrop" parent="@style/Theme.AppCompat.Light.NoActionBar">
+        <!-- Ensure content doesn't draw under the system bars -->
+        <item name="android:windowTranslucentStatus">false</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">never</item>
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:fitsSystemWindows">true</item>
+
+        <!-- System bar colors -->
+        <item name="android:statusBarColor">#000000</item>
+        <!-- Light icons off (false) to contrast white X/✓ on dark toolbar -->
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">#FF000000</item>
+
+        <!-- AppCompat colors used by toolbar -->
+        <item name="colorPrimary">#FF000000</item>
+        <item name="colorPrimaryDark">#FF000000</item>
+        <item name="colorAccent">#FFFFFFFF</item>
+    </style>
 </resources>

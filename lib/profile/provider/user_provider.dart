@@ -165,7 +165,8 @@ class UserProvider with ChangeNotifier {
 
       if (response.statusCode == 201 || response.statusCode == 200) {
         _error = null;
-        // You may want to fetch updated profile or address list here
+        // Refresh profile immediately so UI updates without leaving the screen
+        await fetchUserProfile();
       } else {
         final errorData = jsonDecode(response.body);
         _error = errorData['message'] ?? 'Failed to add address';

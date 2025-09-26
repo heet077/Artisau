@@ -100,10 +100,12 @@ class _AddAddressDialogState extends State<AddAddressDialog> {
       ),
       child: Form(
         key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+        child: SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
             Row(
               children: [
                 Text(
@@ -239,7 +241,8 @@ class _AddAddressDialogState extends State<AddAddressDialog> {
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 
   InputDecoration _inputDecoration(String label) {

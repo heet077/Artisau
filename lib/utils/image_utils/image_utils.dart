@@ -17,7 +17,12 @@ class ImageUtils {
             toolbarTitle: 'Crop Image',
             toolbarColor: Colors.black,
             toolbarWidgetColor: Colors.white,
+            statusBarColor: Colors.black,
+            // Keep UCrop toolbar clearly separated from status bar
+            backgroundColor: Colors.black,
+            initAspectRatio: CropAspectRatioPreset.original,
             lockAspectRatio: false,
+            // Keep aspect ratio presets visible at the bottom
             hideBottomControls: false,
             showCropGrid: true,
           ),
